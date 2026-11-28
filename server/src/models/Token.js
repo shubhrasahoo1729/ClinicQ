@@ -16,10 +16,10 @@ const tokenSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       default: null,
-    }, // null for walk-ins without an account
+    },
     patientName: { type: String, required: true, trim: true },
     patientPhone: { type: String, trim: true },
-    date: { type: String, required: true }, // 'YYYY-MM-DD' in IST
+    date: { type: String, required: true },
     number: { type: Number, required: true },
     source: {
       type: String,
@@ -39,6 +39,8 @@ const tokenSchema = new mongoose.Schema(
       ],
       default: "waiting",
     },
+    // true while the token is still in play; false once it reaches a final state
+    active: { type: Boolean, default: true },
     issuedAt: { type: Date, default: Date.now },
     calledAt: Date,
     startedAt: Date,
@@ -47,9 +49,17 @@ const tokenSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// A second safety net: even if our counter logic ever failed, the database itself refuses duplicates
 tokenSchema.index({ doctor: 1, date: 1, number: 1 }, { unique: true });
-// Speeds up "show me today's waiting tokens for this doctor"
 tokenSchema.index({ doctor: 1, date: 1, status: 1 });
+
+// One ACTIVE token per patient per doctor per day.
+// Walk-ins have no patient, so they are left out of this rule.
+tokenSchema.index(
+  { doctor: 1, date: 1, patient: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { active: true, patient: { $type: "objectId" } },
+  },
+);
 
 export default mongoose.model("Token", tokenSchema);

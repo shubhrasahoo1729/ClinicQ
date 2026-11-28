@@ -6,6 +6,7 @@ import doctorRoutes from "./routes/doctorRoutes.js";
 import staffRoutes from "./routes/staffRoutes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import queueRoutes from "./routes/queueRoutes.js";
+import tokenRoutes from "./routes/tokenRoutes.js";
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.use("/api/clinics", clinicRoutes);
 app.use("/api/doctors", doctorRoutes);
 app.use("/api/staff", staffRoutes);
 app.use("/api/queue", queueRoutes);
+app.use("/api/tokens", tokenRoutes);
 
 app.use((req, res) => {
   res

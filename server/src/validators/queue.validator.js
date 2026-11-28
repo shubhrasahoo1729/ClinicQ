@@ -9,3 +9,7 @@ export const walkInSchema = z.object({
     .min(2, "Patient name must be at least 2 characters"),
   patientPhone: phoneRule.optional(),
 });
+
+export const joinSchema = z.object({
+  doctorId: objectId,
+});
