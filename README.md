@@ -1,0 +1,111 @@
+# ClinicQ
+
+Real-time OPD queue management for clinics. Patients join a queue from their
+phone, clinics run it from a dashboard, and token numbers stay correct even
+when many people join at the same instant.
+
+**Stack:** React (Vite), Tailwind, Node, Express, MongoDB (Mongoose), JWT, Zod, Jest
+
+## The problem
+
+Patients at small and government clinics wait for hours with no idea when their
+turn will come, and receptionists run the queue on paper. ClinicQ gives every
+patient a digital token and gives the clinic one place to run the queue.
+
+## Status
+
+- [x] Authentication with four roles: patient, receptionist, doctor, admin
+- [x] Admin dashboard: create clinics, doctors and receptionists
+- [x] Token issuing: walk-in (receptionist) and online (patient)
+- [x] Token state machine: waiting, called, in consultation, completed, skipped, cancelled, no-show
+- [x] Doctor actions: open/pause/close queue, call next, start, complete, no-show
+- [x] Privacy: patients see queue numbers only, never other patients' details
+- [x] Automated tests (authentication, permissions, state machine, concurrency)
+- [ ] Live updates with Socket.io
+- [ ] Patient, receptionist and doctor dashboards
+- [ ] Wait-time estimate
+- [ ] Email notifications
+- [ ] Analytics dashboard
+- [ ] Deployment
+
+## Design decisions
+
+- **Atomic token numbers.** Numbers come from a MongoDB counter updated with
+  `$inc`, not from counting documents, so two patients can never get the same
+  number. A test fires 50 parallel requests to prove it.
+- **Token state machine.** A token can only follow allowed moves (for example,
+  a waiting token cannot be completed). Each move is a single compare-and-set
+  update, so two simultaneous requests cannot both succeed.
+- **Double-click protection.** A partial unique index allows only one active
+  token per patient per doctor per day, enforced by the database itself.
+- **Roles and ownership.** Role checks say what type of user you are. Ownership
+  checks say whether this clinic, doctor or token is actually yours.
+- **Indian time.** Queue dates are calculated in `Asia/Kolkata`, so a queue
+  resets at local midnight, not at 5:30 AM.
+- **Hand-picked responses.** Password hashes never leave the server.
+
+### Test & Concurrency Proof
+
+![Concurrency test](docs/screenshots/concurrency.png)
+
+![Join race test](docs/screenshots/join-race.png)
+
+## Run locally
+
+You need Node.js and a free MongoDB Atlas cluster.
+
+### 1. Server
+
+```
+cd server
+npm install
+copy .env.example .env      (on Mac/Linux: cp .env.example .env)
+```
+
+Open `.env` and fill in your own values. Generate a JWT secret with:
+
+```
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Then:
+
+```
+npm run seed:admin
+npm run dev
+```
+
+### 2. Client
+
+```
+cd client
+npm install
+copy .env.example .env      (on Mac/Linux: cp .env.example .env)
+npm run dev
+```
+
+Open http://localhost:5173 and log in with the admin account you seeded.
+
+## Run the tests
+
+```
+cd server
+npm test
+```
+
+Tests run against a separate `clinicq_test` database in the same cluster. They
+cover authentication, role and ownership rules, the token state machine, queue
+privacy, and concurrency (parallel token numbering and double-click protection).
+
+## API
+
+A Postman collection is included in `docs/ClinicQ.postman_collection.json`.
+
+## Project structure
+
+```
+clinicq/
+├── client/    React app
+├── server/    Express API
+└── docs/      Postman collection and screenshots
+```
