@@ -21,7 +21,7 @@ patient a digital token and gives the clinic one place to run the queue.
 - [x] Doctor actions: open/pause/close queue, call next, start, complete, no-show
 - [x] Privacy: patients see queue numbers only, never other patients' details
 - [x] Automated tests (authentication, permissions, state machine, concurrency)
-- [ ] Live updates with Socket.io
+- [x] Live queue updates with Socket.io (server side)
 - [ ] Patient, receptionist and doctor dashboards
 - [ ] Wait-time estimate
 - [ ] Email notifications
@@ -44,11 +44,31 @@ patient a digital token and gives the clinic one place to run the queue.
   resets at local midnight, not at 5:30 AM.
 - **Hand-picked responses.** Password hashes never leave the server.
 
+## Real-time events
+
+Clients connect with `io(url, { auth: { token } })`. The token is verified before
+the connection is accepted.
+
+| Direction        | Event                             | Meaning                                                       |
+| ---------------- | --------------------------------- | ------------------------------------------------------------- |
+| Client to server | `queue:join-room` `{ doctorId }`  | Start watching a queue. The reply contains the current queue. |
+| Client to server | `queue:leave-room` `{ doctorId }` | Stop watching                                                 |
+| Server to client | `queue:updated`                   | The full queue snapshot, sent after every change              |
+| Server to client | `token:updated`                   | A patient's own token changed status                          |
+| Server to client | `token:called`                    | A patient's own token was just called                         |
+
+Each doctor has a **staff** room (full details) and a **public** room (numbers
+only). The server chooses the room, so a patient can never receive another
+patient's name or phone number. Snapshots carry a `sentAt` timestamp so clients
+can ignore stale ones.
+
 ### Test & Concurrency Proof
 
 ![Concurrency test](docs/screenshots/concurrency.png)
 
 ![Join race test](docs/screenshots/join-race.png)
+
+![Real-time queue demo](docs/screenshots/realtime-demo.png)
 
 ## Run locally
 

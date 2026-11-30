@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import Clinic from "../models/Clinic.js";
 import Doctor from "../models/Doctor.js";
 import User from "../models/User.js";
+import { broadcastQueue } from "../services/realtime.js";
 
 export async function createDoctor(req, res) {
   const { name, email, phone, password, clinicId, ...profile } = req.body;
@@ -86,6 +87,7 @@ export async function setQueueStatus(req, res) {
 
   doctor.queueStatus = req.body.status;
   await doctor.save();
+  broadcastQueue(doctor._id); // NEW: watchers see "paused" or "open" instantly
 
   res.json({
     message: `Queue is now ${doctor.queueStatus}`,

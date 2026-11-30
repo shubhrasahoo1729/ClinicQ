@@ -1,13 +1,10 @@
 import Doctor from "../models/Doctor.js";
 import Token from "../models/Token.js";
-import {
-  issueToken,
-  callNext,
-  getTodayQueue,
-} from "../services/queueService.js";
+import { issueToken, callNext } from "../services/queueService.js";
+import { buildQueueView } from "../services/queueSnapshot.js";
 import { todayIST } from "../utils/dates.js";
 import { canManageDoctor } from "../utils/permissions.js";
-import { staffToken, viewToken } from "../utils/tokenShapes.js";
+import { staffToken } from "../utils/tokenShapes.js";
 
 export async function issueWalkIn(req, res) {
   const { doctorId, patientName, patientPhone } = req.body;
@@ -72,10 +69,7 @@ export async function joinQueue(req, res) {
 }
 
 export async function getQueue(req, res) {
-  const doctor = await Doctor.findById(req.params.doctorId).populate(
-    "user",
-    "name",
-  );
+  const doctor = await Doctor.findById(req.params.doctorId);
   if (!doctor) {
     return res.status(404).json({ message: "Doctor not found" });
   }
@@ -89,26 +83,7 @@ export async function getQueue(req, res) {
       .json({ message: "You do not have access to this queue" });
   }
 
-  const { date, current, waiting, completedToday } =
-    await getTodayQueue(doctor);
-  const view = { staff, userId: req.user._id };
-
-  res.json({
-    doctor: {
-      id: doctor._id,
-      name: doctor.user?.name,
-      specialization: doctor.specialization,
-      queueStatus: doctor.queueStatus,
-    },
-    date,
-    current: current ? viewToken(current, view) : null,
-    waiting: waiting.map((t, index) => ({
-      ...viewToken(t, view),
-      patientsAhead: index,
-    })),
-    waitingCount: waiting.length,
-    completedToday,
-  });
+  res.json(await buildQueueView(doctor, { staff, userId: req.user._id }));
 }
 
 export async function myTokens(req, res) {

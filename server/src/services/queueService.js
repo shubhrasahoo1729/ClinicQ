@@ -1,11 +1,22 @@
 import Clinic from "../models/Clinic.js";
 import Token from "../models/Token.js";
 import { getNextSequence } from "./counterService.js";
+import { broadcastQueue, notifyUser } from "./realtime.js"; // NEW
 import { todayIST, weekdayIST } from "../utils/dates.js";
 import { HttpError } from "../utils/httpError.js";
 
-const IN_PLAY = ["waiting", "called", "in_consultation"];
 const BEING_SEEN = ["called", "in_consultation"];
+
+// NEW: tell the queue watchers, and the token's owner, that this token changed
+function announceChange(token) {
+  broadcastQueue(token.doctor);
+  notifyUser(token.patient, "token:updated", {
+    id: token._id,
+    number: token.number,
+    status: token.status,
+    doctorId: token.doctor,
+  });
+}
 
 /* ---------- Issuing tokens ---------- */
 
@@ -21,7 +32,6 @@ export async function issueToken({
   }
 
   const clinic = await Clinic.findById(doctor.clinic);
-
   if (!clinic || !clinic.isActive) {
     throw new HttpError(409, "This clinic is not active");
   }
@@ -35,7 +45,6 @@ export async function issueToken({
 
   const date = todayIST();
 
-  // Friendly check first, before we use up a token number
   if (patient) {
     const existing = await Token.findOne({
       doctor: doctor._id,
@@ -66,7 +75,6 @@ export async function issueToken({
       source,
     });
   } catch (err) {
-    // Two requests slipped past the check at the same instant: the database index stops the second one
     if (err.code === 11000 && err.keyPattern?.patient) {
       throw new HttpError(
         409,
@@ -83,12 +91,13 @@ export async function issueToken({
     number: { $lt: number },
   });
 
+  broadcastQueue(doctor._id); // NEW
+
   return { token, patientsAhead };
 }
 
 /* ---------- The state machine ---------- */
 
-// For each target state: which states may it be reached from?
 const ALLOWED_FROM = {
   called: ["waiting"],
   in_consultation: ["called"],
@@ -111,7 +120,6 @@ export async function transitionToken(tokenId, toStatus) {
   if (TIMESTAMP_FOR[toStatus]) changes[TIMESTAMP_FOR[toStatus]] = new Date();
   if (FINAL_STATES.includes(toStatus)) changes.active = false;
 
-  // Compare-and-set: this only succeeds if the token is in an allowed state RIGHT NOW
   const token = await Token.findOneAndUpdate(
     { _id: tokenId, status: { $in: ALLOWED_FROM[toStatus] } },
     { $set: changes },
@@ -127,6 +135,7 @@ export async function transitionToken(tokenId, toStatus) {
     );
   }
 
+  announceChange(token); // NEW
   return token;
 }
 
@@ -139,7 +148,6 @@ export async function callNext(doctor) {
 
   const date = todayIST();
 
-  // One patient at a time
   const busy = await Token.findOne({
     doctor: doctor._id,
     date,
@@ -152,7 +160,6 @@ export async function callNext(doctor) {
     );
   }
 
-  // Take the lowest-numbered waiting token and mark it called, in one atomic step
   const token = await Token.findOneAndUpdate(
     { doctor: doctor._id, date, status: "waiting" },
     { $set: { status: "called", calledAt: new Date() } },
@@ -160,23 +167,14 @@ export async function callNext(doctor) {
   );
 
   if (!token) throw new HttpError(404, "No patients are waiting");
+
+  announceChange(token); // NEW
+  notifyUser(token.patient, "token:called", {
+    // NEW: a dedicated event the patient's phone can use for an alert or sound
+    id: token._id,
+    number: token.number,
+    doctorId: token.doctor,
+  });
+
   return token;
-}
-
-/* ---------- Reading the queue ---------- */
-
-export async function getTodayQueue(doctor) {
-  const date = todayIST();
-
-  const [inPlay, completedToday] = await Promise.all([
-    Token.find({ doctor: doctor._id, date, status: { $in: IN_PLAY } }).sort({
-      number: 1,
-    }),
-    Token.countDocuments({ doctor: doctor._id, date, status: "completed" }),
-  ]);
-
-  const current = inPlay.find((t) => t.status !== "waiting") || null;
-  const waiting = inPlay.filter((t) => t.status === "waiting");
-
-  return { date, current, waiting, completedToday };
 }
