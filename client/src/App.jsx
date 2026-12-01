@@ -1,3 +1,5 @@
+import PatientDashboard from "./pages/patient/PatientDashboard";
+
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -24,7 +26,7 @@ export default function App() {
         path="/patient"
         element={
           <ProtectedRoute roles={["patient"]}>
-            <Placeholder title="Patient dashboard" />
+            <PatientDashboard />
           </ProtectedRoute>
         }
       />
