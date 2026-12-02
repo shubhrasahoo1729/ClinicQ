@@ -23,7 +23,7 @@ patient a digital token and gives the clinic one place to run the queue.
 - [x] Automated tests (authentication, permissions, state machine, concurrency)
 - [x] Live queue updates with Socket.io (server side)
 - [x] Patient dashboard: join a queue and follow a live token card
-- [ ] Receptionist and doctor dashboards
+- [x] Receptionist and doctor dashboards with live queues
 - [ ] Wait-time estimate
 - [ ] Email notifications
 - [ ] Analytics dashboard
@@ -72,6 +72,10 @@ can ignore stale ones.
 ![Real-time queue demo](docs/screenshots/realtime-demo.png)
 
 ![Patient live token card](docs/screenshots/patient-live.png)
+
+![Doctor dashboard](docs/screenshots/doctor-dashboard.png)
+
+![Reception dashboard](docs/screenshots/reception-dashboard.png)
 
 ## Run locally
 

@@ -94,3 +94,20 @@ export async function setQueueStatus(req, res) {
     queueStatus: doctor.queueStatus,
   });
 }
+
+export async function myDoctors(req, res) {
+  let filter;
+
+  if (req.user.role === "doctor") {
+    filter = { user: req.user._id };
+  } else {
+    if (!req.user.clinic) return res.json({ doctors: [] });
+    filter = { clinic: req.user.clinic };
+  }
+
+  const doctors = await Doctor.find(filter)
+    .populate("user", "name email phone")
+    .sort({ createdAt: 1 });
+
+  res.json({ doctors });
+}

@@ -14,11 +14,18 @@ import {
   listDoctors,
   updateDoctor,
   setQueueStatus,
+  myDoctors,
 } from "../controllers/doctorController.js";
 
 const router = Router();
 
 router.use(protect);
+
+router.get(
+  "/mine",
+  authorize("doctor", "receptionist"),
+  asyncHandler(myDoctors),
+);
 
 router.get("/", asyncHandler(listDoctors));
 router.post(

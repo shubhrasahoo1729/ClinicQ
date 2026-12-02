@@ -1,0 +1,167 @@
+import api from "../../api/axios";
+import Navbar from "../../components/Navbar";
+import ConnectionBadge from "../../components/ConnectionBadge";
+import QueueStatusBadge from "../../components/QueueStatusBadge";
+import CurrentPatient from "../../components/CurrentPatient";
+import WaitingList from "../../components/WaitingList";
+import { useMyDoctors } from "../../hooks/useMyDoctors";
+import { useQueue } from "../../hooks/useQueue";
+import { useAction } from "../../hooks/useAction";
+import { useSocket } from "../../context/useSocket";
+import { cardClass } from "../../utils/ui";
+
+const STATUS_BUTTONS = [
+  ["open", "Open"],
+  ["paused", "Pause"],
+  ["closed", "Close"],
+];
+
+export default function DoctorDashboard() {
+  const { doctors, error: loadError } = useMyDoctors();
+  const { connected } = useSocket();
+  const { run, busy, error } = useAction();
+
+  const doctor = doctors?.[0] || null; // a doctor login has exactly one profile
+  const doctorId = doctor?._id || null;
+  const { snapshot, error: queueError } = useQueue(doctorId);
+
+  const status = snapshot?.doctor.queueStatus;
+  const current = snapshot?.current || null;
+  const waiting = snapshot?.waiting || [];
+  const nextUp = waiting[0];
+
+  const ready = connected && Boolean(snapshot);
+  const canCall =
+    ready && !busy && status === "open" && !current && waiting.length > 0;
+
+  // The button explains itself, so staff never have to guess why it is greyed out
+  let callLabel = nextUp
+    ? `Call next: token ${nextUp.number} (${nextUp.patientName})`
+    : "";
+  if (busy) callLabel = "Working...";
+  else if (status !== "open") callLabel = "Open the queue to call patients";
+  else if (current) callLabel = "Finish the current patient first";
+  else if (!nextUp) callLabel = "Nobody is waiting";
+
+  const callNext = () => run(() => api.post(`/queue/${doctorId}/call-next`));
+  const act = (id, action) => run(() => api.patch(`/tokens/${id}/${action}`));
+
+  function changeStatus(next) {
+    if (next === "closed" && (waiting.length > 0 || current)) {
+      const ok = window.confirm(
+        "Patients are still in the queue. Close it anyway? Tokens already issued stay in the queue.",
+      );
+      if (!ok) return;
+    }
+    run(() => api.patch(`/doctors/${doctorId}/queue-status`, { status: next }));
+  }
+
+  const message = loadError || queueError || error;
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <main className="max-w-5xl mx-auto p-4 space-y-4">
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-semibold">
+            {snapshot ? snapshot.doctor.name : "Doctor"}{" "}
+            {snapshot && (
+              <span className="text-gray-500 font-normal text-base">
+                · {snapshot.doctor.specialization}
+              </span>
+            )}
+          </h1>
+          <ConnectionBadge />
+        </div>
+
+        {message && <p className="text-sm text-red-600">{message}</p>}
+        {doctors === null && <p>Loading...</p>}
+        {doctorId && !snapshot && !queueError && <p>Loading the queue...</p>}
+
+        {snapshot && (
+          <>
+            <div className={`${cardClass} flex flex-wrap items-center gap-3`}>
+              <QueueStatusBadge status={status} />
+              <div className="flex gap-2">
+                {STATUS_BUTTONS.map(([value, label]) => (
+                  <button
+                    key={value}
+                    onClick={() => changeStatus(value)}
+                    disabled={busy || !connected || status === value}
+                    className={`px-3 py-1 rounded border text-sm disabled:opacity-60 ${
+                      status === value ? "bg-blue-600 text-white" : "bg-white"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-sm text-gray-600 sm:ml-auto">
+                Waiting {snapshot.waitingCount} · Completed today{" "}
+                {snapshot.completedToday}
+              </span>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-4">
+                <button
+                  onClick={callNext}
+                  disabled={!canCall}
+                  className="w-full bg-blue-600 text-white rounded-xl py-4 text-lg font-semibold disabled:opacity-50"
+                >
+                  {callLabel}
+                </button>
+
+                <CurrentPatient current={current}>
+                  {current?.status === "called" && (
+                    <>
+                      <button
+                        onClick={() => act(current.id, "start")}
+                        disabled={busy || !connected}
+                        className="bg-blue-600 text-white rounded px-4 py-2 disabled:opacity-50"
+                      >
+                        Start consultation
+                      </button>
+                      <button
+                        onClick={() => act(current.id, "no-show")}
+                        disabled={busy || !connected}
+                        className="border rounded px-4 py-2 disabled:opacity-50"
+                      >
+                        No-show
+                      </button>
+                    </>
+                  )}
+                  {current?.status === "in_consultation" && (
+                    <button
+                      onClick={() => act(current.id, "complete")}
+                      disabled={busy || !connected}
+                      className="bg-green-600 text-white rounded px-4 py-2 disabled:opacity-50"
+                    >
+                      Complete
+                    </button>
+                  )}
+                </CurrentPatient>
+              </div>
+
+              <div className={cardClass}>
+                <h2 className="font-semibold mb-3">Waiting</h2>
+                <WaitingList
+                  waiting={waiting}
+                  renderActions={(t) => (
+                    <button
+                      onClick={() => act(t.id, "skip")}
+                      disabled={busy || !connected}
+                      className="border rounded px-3 py-1 text-sm disabled:opacity-50"
+                    >
+                      Skip
+                    </button>
+                  )}
+                />
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

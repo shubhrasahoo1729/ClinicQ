@@ -1,3 +1,6 @@
+import ReceptionDashboard from "./pages/reception/ReceptionDashboard";
+import DoctorDashboard from "./pages/doctor/DoctorDashboard";
+
 import PatientDashboard from "./pages/patient/PatientDashboard";
 
 import { Routes, Route, Navigate } from "react-router-dom";
@@ -5,7 +8,6 @@ import { useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import Placeholder from "./pages/Placeholder";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import { roleHome } from "./utils/roleHome";
 
@@ -34,7 +36,7 @@ export default function App() {
         path="/reception"
         element={
           <ProtectedRoute roles={["receptionist"]}>
-            <Placeholder title="Reception dashboard" />
+            <ReceptionDashboard />
           </ProtectedRoute>
         }
       />
@@ -42,7 +44,7 @@ export default function App() {
         path="/doctor"
         element={
           <ProtectedRoute roles={["doctor"]}>
-            <Placeholder title="Doctor dashboard" />
+            <DoctorDashboard />
           </ProtectedRoute>
         }
       />

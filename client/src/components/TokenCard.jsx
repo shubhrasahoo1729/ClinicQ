@@ -33,10 +33,12 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
   const nowServing = snapshot
     ? (snapshot.current?.number ?? null)
     : token.nowServing;
-  const mine = snapshot?.waiting.find((t) => t.isMine);
+  const mineIndex =
+    snapshot?.waiting.findIndex((t) => t.number === token.number) ?? -1;
+  const mine = mineIndex >= 0 ? snapshot.waiting[mineIndex] : null;
   const patientsAhead = snapshot
     ? mine
-      ? mine.patientsAhead
+      ? (mine.patientsAhead ?? mineIndex)
       : 0
     : token.patientsAhead;
   const paused = snapshot?.doctor.queueStatus === "paused";
