@@ -9,7 +9,13 @@ import { useMyDoctors } from "../../hooks/useMyDoctors";
 import { useQueue } from "../../hooks/useQueue";
 import { useAction } from "../../hooks/useAction";
 import { useSocket } from "../../context/useSocket";
-import { inputClass, primaryButton, cardClass } from "../../utils/ui";
+import {
+  inputClass,
+  primaryButton,
+  cardClass,
+  smallButton,
+  dangerButton,
+} from "../../utils/ui";
 
 export default function ReceptionDashboard() {
   const { doctors, error: loadError } = useMyDoctors();
@@ -168,14 +174,14 @@ export default function ReceptionDashboard() {
                       <button
                         onClick={() => skip(t)}
                         disabled={busy || !connected}
-                        className="border rounded px-3 py-1 text-sm disabled:opacity-50"
+                        className={smallButton}
                       >
                         Skip
                       </button>
                       <button
                         onClick={() => cancel(t)}
                         disabled={busy || !connected}
-                        className="border border-red-300 text-red-700 rounded px-3 py-1 text-sm disabled:opacity-50"
+                        className={dangerButton}
                       >
                         Cancel
                       </button>

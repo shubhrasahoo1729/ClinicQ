@@ -10,6 +10,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import { roleHome } from "./utils/roleHome";
+import NotFound from "./pages/NotFound";
 
 function Home() {
   const { user, loading } = useAuth();
@@ -56,8 +57,7 @@ export default function App() {
           </ProtectedRoute>
         }
       />
-
-      <Route path="*" element={<p className="p-6">Page not found</p>} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

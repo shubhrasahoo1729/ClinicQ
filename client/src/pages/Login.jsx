@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { roleHome } from "../utils/roleHome";
 import { getErrorMessage } from "../utils/errors";
@@ -7,6 +7,8 @@ import { getErrorMessage } from "../utils/errors";
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const expired = params.get("expired");
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -35,6 +37,11 @@ export default function Login() {
         className="w-full max-w-sm bg-white p-6 rounded-xl shadow space-y-4"
       >
         <h1 className="text-2xl font-semibold">Log in to ClinicQ</h1>
+        {expired && !error && (
+          <p className="text-sm text-amber-700">
+            Your session ended. Please log in again.
+          </p>
+        )}
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <input

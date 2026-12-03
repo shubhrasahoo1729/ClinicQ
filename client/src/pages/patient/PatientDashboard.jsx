@@ -38,7 +38,19 @@ export default function PatientDashboard() {
         </div>
 
         {(error || actionError) && (
-          <p className="text-sm text-red-600">{error || actionError}</p>
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700 flex items-center justify-between gap-3">
+            <span>{error || actionError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setActionError("");
+                refresh();
+              }}
+              className="border border-red-300 bg-white rounded px-3 py-1 text-sm shrink-0"
+            >
+              Try again
+            </button>
+          </div>
         )}
 
         {tokens === null && <p>Loading...</p>}

@@ -116,7 +116,7 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
               return (
                 <li
                   key={d._id}
-                  className="py-3 flex items-center justify-between gap-3"
+                  className="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <p className="font-medium">
@@ -136,7 +136,7 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
                   <button
                     onClick={() => join(d._id)}
                     disabled={joining || hasToken || d.queueStatus !== "open"}
-                    className="bg-blue-600 text-white rounded px-3 py-2 text-sm disabled:opacity-50"
+                    className="bg-blue-600 text-white rounded px-3 py-2 text-sm disabled:opacity-50 w-full sm:w-auto"
                   >
                     {hasToken
                       ? "Already in queue"

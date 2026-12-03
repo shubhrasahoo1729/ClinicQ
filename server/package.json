@@ -10,7 +10,8 @@
     "test:concurrency": "node src/scripts/concurrencyTest.js",
     "test:join-race": "node src/scripts/joinRaceTest.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
-    "demo:socket": "node src/scripts/socketDemo.js"
+    "demo:socket": "node src/scripts/socketDemo.js",
+    "seed:demo": "node src/seed/demoData.js"
   },
   "keywords": [],
   "author": "",

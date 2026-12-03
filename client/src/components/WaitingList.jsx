@@ -12,13 +12,16 @@ export default function WaitingList({ waiting, renderActions }) {
   return (
     <ul className="divide-y">
       {waiting.map((t) => (
-        <li key={t.id} className="py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <li
+          key={t.id}
+          className="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-center gap-3 min-w-0">
             <span className="w-10 h-10 shrink-0 rounded-full bg-blue-50 text-blue-700 font-semibold flex items-center justify-center">
               {t.number}
             </span>
-            <div>
-              <p className="font-medium">{t.patientName}</p>
+            <div className="min-w-0">
+              <p className="font-medium break-words">{t.patientName}</p>
               <p className="text-sm text-gray-600">
                 {t.patientPhone || "No phone"} ·{" "}
                 {SOURCE_LABEL[t.source] || t.source}

@@ -18,12 +18,12 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
       <main className="max-w-5xl mx-auto p-4 space-y-4">
-        <nav className="flex gap-2">
+        <nav className="flex gap-2 overflow-x-auto">
           {tabs.map((t) => (
             <button
               key={t.key}
               onClick={() => setActive(t.key)}
-              className={`px-4 py-2 rounded ${
+              className={`px-4 py-2 rounded whitespace-nowrap ${
                 active === t.key ? "bg-blue-600 text-white" : "bg-white border"
               }`}
             >

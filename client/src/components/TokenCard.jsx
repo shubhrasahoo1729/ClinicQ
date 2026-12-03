@@ -54,7 +54,7 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
   return (
     <div className={`${cardClass} border-2 ${TONE[token.status]}`}>
       <div className="flex items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <p className="text-sm text-gray-600">
             {token.doctor.name} · {token.doctor.specialization}
           </p>
@@ -80,7 +80,9 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
         )}
       </div>
 
-      <p className="mt-3 font-medium">{message}</p>
+      <p role="status" className="mt-3 font-medium">
+        {message}
+      </p>
       {paused && !ended && (
         <p className="mt-1 text-sm text-amber-700">
           The doctor has paused the queue for a moment.
@@ -91,7 +93,7 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
         {token.status === "waiting" && (
           <button
             onClick={() => onCancel(token)}
-            className="border rounded px-3 py-1 text-sm"
+            className="border rounded px-3 py-2 text-sm"
           >
             Cancel token
           </button>
@@ -99,7 +101,7 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
         {ended && (
           <button
             onClick={() => onDismiss(token.id)}
-            className="border rounded px-3 py-1 text-sm"
+            className="border rounded px-3 py-2 text-sm"
           >
             Dismiss
           </button>

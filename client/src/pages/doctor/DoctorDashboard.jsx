@@ -8,7 +8,7 @@ import { useMyDoctors } from "../../hooks/useMyDoctors";
 import { useQueue } from "../../hooks/useQueue";
 import { useAction } from "../../hooks/useAction";
 import { useSocket } from "../../context/useSocket";
-import { cardClass } from "../../utils/ui";
+import { cardClass, smallButton } from "../../utils/ui";
 
 const STATUS_BUTTONS = [
   ["open", "Open"],
@@ -88,7 +88,7 @@ export default function DoctorDashboard() {
                     key={value}
                     onClick={() => changeStatus(value)}
                     disabled={busy || !connected || status === value}
-                    className={`px-3 py-1 rounded border text-sm disabled:opacity-60 ${
+                    className={`px-3 py-2 rounded border text-sm disabled:opacity-60 ${
                       status === value ? "bg-blue-600 text-white" : "bg-white"
                     }`}
                   >
@@ -151,7 +151,7 @@ export default function DoctorDashboard() {
                     <button
                       onClick={() => act(t.id, "skip")}
                       disabled={busy || !connected}
-                      className="border rounded px-3 py-1 text-sm disabled:opacity-50"
+                      className={smallButton}
                     >
                       Skip
                     </button>
