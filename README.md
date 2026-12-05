@@ -136,3 +136,18 @@ clinicq/
 ├── server/    Express API
 └── docs/      Postman collection and screenshots
 ```
+
+## Demo & Local Setup
+
+To try ClinicQ locally with sample data, run `npm run seed:demo` inside `server/` (and `npm run seed:admin` for the admin user). The demo seed creates a clinic, two doctors, a receptionist, and three patients—all using the password `Demo@12345`:
+
+- **Doctor:** `doctor@clinicq.demo` (and `doctor2@clinicq.demo`)
+- **Receptionist:** `reception@clinicq.demo`
+- **Patients:** `patient1@clinicq.demo`, `patient2@clinicq.demo`, `patient3@clinicq.demo`
+
+## Known Limitations
+
+- Queues are closed manually; there is no automatic end-of-day reset yet
+- No wait-time estimate yet
+- No email or SMS notifications yet
+- No pre-booked appointments yet
