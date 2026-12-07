@@ -1,3 +1,5 @@
+import { shortWait } from "../utils/waitTime";
+
 const SOURCE_LABEL = {
   walk_in: "Walk-in",
   online: "Joined online",
@@ -25,6 +27,8 @@ export default function WaitingList({ waiting, renderActions }) {
               <p className="text-sm text-gray-600">
                 {t.patientPhone || "No phone"} ·{" "}
                 {SOURCE_LABEL[t.source] || t.source}
+                {typeof t.estimatedWaitMinutes === "number" &&
+                  ` · ${shortWait(t.estimatedWaitMinutes)}`}
               </p>
             </div>
           </div>

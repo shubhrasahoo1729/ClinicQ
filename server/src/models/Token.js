@@ -62,4 +62,7 @@ tokenSchema.index(
   },
 );
 
+// Speeds up "this doctor's most recent completed consultations"
+tokenSchema.index({ doctor: 1, status: 1, completedAt: -1 });
+
 export default mongoose.model("Token", tokenSchema);

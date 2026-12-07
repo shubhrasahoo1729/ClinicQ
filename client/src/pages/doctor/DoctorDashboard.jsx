@@ -98,7 +98,8 @@ export default function DoctorDashboard() {
               </div>
               <span className="text-sm text-gray-600 sm:ml-auto">
                 Waiting {snapshot.waitingCount} · Completed today{" "}
-                {snapshot.completedToday}
+                {snapshot.completedToday} · Avg visit{" "}
+                {snapshot.avgConsultMinutes} min
               </span>
             </div>
 

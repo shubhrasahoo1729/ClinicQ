@@ -1,5 +1,6 @@
 import { useQueue } from "../hooks/useQueue";
 import { isFinal } from "../utils/tokenStatus";
+import { formatWait } from "../utils/waitTime";
 import { cardClass } from "../utils/ui";
 
 const TONE = {
@@ -33,14 +34,21 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
   const nowServing = snapshot
     ? (snapshot.current?.number ?? null)
     : token.nowServing;
-  const mineIndex =
-    snapshot?.waiting.findIndex((t) => t.number === token.number) ?? -1;
-  const mine = mineIndex >= 0 ? snapshot.waiting[mineIndex] : null;
+  const myIndex = snapshot?.waiting.findIndex(
+    (t) => t.isMine || t.number === token.number,
+  );
+  const mine = myIndex >= 0 ? snapshot.waiting[myIndex] : null;
   const patientsAhead = snapshot
     ? mine
-      ? (mine.patientsAhead ?? mineIndex)
+      ? (mine.patientsAhead ?? myIndex)
       : 0
     : token.patientsAhead;
+  const estimate = snapshot
+    ? mine
+      ? mine.estimatedWaitMinutes
+      : null
+    : token.estimatedWaitMinutes;
+  const samples = snapshot ? snapshot.estimateSamples : token.estimateSamples;
   const paused = snapshot?.doctor.queueStatus === "paused";
 
   let message = MESSAGE[token.status];
@@ -83,9 +91,25 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
       <p role="status" className="mt-3 font-medium">
         {message}
       </p>
+
+      {token.status === "waiting" && estimate != null && (
+        <div className="mt-2 rounded bg-blue-50 px-3 py-2 text-sm">
+          <p>
+            Estimated wait:{" "}
+            <span className="font-semibold">{formatWait(estimate)}</span>
+          </p>
+          {samples < 3 && (
+            <p className="text-gray-600">
+              This estimate gets more accurate as the day goes on.
+            </p>
+          )}
+        </div>
+      )}
+
       {paused && !ended && (
         <p className="mt-1 text-sm text-amber-700">
-          The doctor has paused the queue for a moment.
+          The doctor has paused the queue for a moment, so your wait may be
+          longer.
         </p>
       )}
 

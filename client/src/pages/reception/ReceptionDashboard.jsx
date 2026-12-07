@@ -120,7 +120,8 @@ export default function ReceptionDashboard() {
               <QueueStatusBadge status={status} />
               <span className="text-sm text-gray-600">
                 Waiting {snapshot.waitingCount} · Completed today{" "}
-                {snapshot.completedToday}
+                {snapshot.completedToday} · Avg visit{" "}
+                {snapshot.avgConsultMinutes} min
               </span>
             </div>
 

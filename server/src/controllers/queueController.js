@@ -1,7 +1,8 @@
 import Doctor from "../models/Doctor.js";
 import Token from "../models/Token.js";
 import { issueToken, callNext } from "../services/queueService.js";
-import { buildQueueView } from "../services/queueSnapshot.js";
+import { buildQueueView, getTodayQueue } from "../services/queueSnapshot.js";
+import { estimateWaitMinutes } from "../services/waitTime.js";
 import { todayIST } from "../utils/dates.js";
 import { canManageDoctor } from "../utils/permissions.js";
 import { staffToken } from "../utils/tokenShapes.js";
@@ -95,41 +96,38 @@ export async function myTokens(req, res) {
     active: true,
   }).populate({
     path: "doctor",
-    select: "user specialization",
+    select: "user specialization avgConsultMinutes queueStatus",
     populate: { path: "user", select: "name" },
   });
 
   const result = await Promise.all(
     tokens.map(async (t) => {
-      const doctorId = t.doctor._id;
+      const data = await getTodayQueue(t.doctor);
+      const waiting = t.status === "waiting";
 
-      const patientsAhead =
-        t.status === "waiting"
-          ? await Token.countDocuments({
-              doctor: doctorId,
-              date,
-              status: "waiting",
-              number: { $lt: t.number },
-            })
-          : 0;
-
-      const serving = await Token.findOne({
-        doctor: doctorId,
-        date,
-        status: { $in: ["called", "in_consultation"] },
-      }).select("number");
+      const patientsAhead = waiting
+        ? data.waiting.filter((w) => w.number < t.number).length
+        : 0;
 
       return {
         id: t._id,
         number: t.number,
         status: t.status,
         doctor: {
-          id: doctorId,
+          id: t.doctor._id,
           name: t.doctor.user?.name,
           specialization: t.doctor.specialization,
         },
         patientsAhead,
-        nowServing: serving ? serving.number : null,
+        nowServing: data.current ? data.current.number : null,
+        estimatedWaitMinutes: waiting
+          ? estimateWaitMinutes({
+              patientsAhead,
+              avgMinutes: data.avgMinutes,
+              current: data.current,
+            })
+          : null,
+        estimateSamples: data.samples,
       };
     }),
   );
