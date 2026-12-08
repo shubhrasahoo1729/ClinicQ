@@ -45,6 +45,7 @@ const tokenSchema = new mongoose.Schema(
     calledAt: Date,
     startedAt: Date,
     completedAt: Date,
+    endReason: { type: String, enum: ["timeout", "closing"] }, // set when a background job ends the token
   },
   { timestamps: true },
 );

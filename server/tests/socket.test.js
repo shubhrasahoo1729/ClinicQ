@@ -12,6 +12,8 @@ import {
 } from "./helpers.js";
 import User from "../src/models/User.js";
 import { initSocket } from "../src/sockets/index.js";
+import Token from "../src/models/Token.js";
+import { refreshLiveQueues } from "../src/jobs/tasks.js";
 
 let server;
 let io;
@@ -314,5 +316,41 @@ describe("messages to one patient", () => {
     );
 
     expect((await update).status).toBe("cancelled");
+  });
+});
+
+/* ================= Background refresh ================= */
+
+describe("the minute refresh", () => {
+  test("re-sends estimates while a consultation runs, so they tick down", async () => {
+    await walkIn();
+    await walkIn();
+    const called = await callNext();
+    await as(ctx.doctorUser).patch(`/api/tokens/${called.body.token.id}/start`);
+
+    const socket = await connectAs(ctx.receptionist);
+    const first = await joinRoom(socket, ctx.doctor._id);
+    expect(first.snapshot.waiting[0].estimatedWaitMinutes).toBe(10);
+
+    // Pretend the consultation started 4 minutes ago
+    await Token.updateOne(
+      { _id: called.body.token.id },
+      { startedAt: new Date(Date.now() - 4 * 60000) },
+    );
+
+    const update = nextEvent(socket, "queue:updated");
+    await refreshLiveQueues();
+
+    expect((await update).waiting[0].estimatedWaitMinutes).toBe(6);
+  });
+
+  test("stays quiet when nobody is in consultation", async () => {
+    await walkIn();
+    const socket = await connectAs(ctx.receptionist);
+    await joinRoom(socket, ctx.doctor._id);
+
+    const quiet = expectNoEvent(socket, "queue:updated");
+    await refreshLiveQueues();
+    await quiet;
   });
 });

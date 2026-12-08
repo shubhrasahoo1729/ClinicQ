@@ -24,6 +24,7 @@ const doctorSchema = new mongoose.Schema(
       enum: ["open", "paused", "closed"],
       default: "closed",
     },
+    autoClosedOn: { type: String, default: null }, // the date the end-of-day closer last handled this doctor
   },
   { timestamps: true },
 );

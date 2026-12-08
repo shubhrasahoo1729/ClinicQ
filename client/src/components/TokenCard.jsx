@@ -24,6 +24,16 @@ const MESSAGE = {
   ended: "This token is no longer active.",
 };
 
+// Tokens ended by a background job get a specific explanation
+const SYSTEM_MESSAGE = {
+  "no_show:timeout":
+    "You did not reach the doctor in time after being called, so you were marked as not present. You can join the queue again.",
+  "no_show:closing":
+    "The clinic closed before you arrived, so you were marked as not present.",
+  "cancelled:closing":
+    "The clinic has closed for today, so your token was cancelled.",
+};
+
 export default function TokenCard({ token, onCancel, onDismiss }) {
   const ended = isFinal(token.status);
 
@@ -51,7 +61,9 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
   const samples = snapshot ? snapshot.estimateSamples : token.estimateSamples;
   const paused = snapshot?.doctor.queueStatus === "paused";
 
-  let message = MESSAGE[token.status];
+  let message =
+    SYSTEM_MESSAGE[`${token.status}:${token.endReason}`] ||
+    MESSAGE[token.status];
   if (token.status === "waiting") {
     message =
       patientsAhead === 0

@@ -24,7 +24,7 @@ patient a digital token and gives the clinic one place to run the queue.
 - [x] Live queue updates with Socket.io (server side)
 - [x] Patient dashboard: join a queue and follow a live token card
 - [x] Receptionist and doctor dashboards with live queues
-- [ ] Wait-time estimate
+- [x] Wait-time estimate, live on patient and staff screens
 - [ ] Email notifications
 - [ ] Analytics dashboard
 - [ ] Deployment
@@ -44,6 +44,12 @@ patient a digital token and gives the clinic one place to run the queue.
 - **Indian time.** Queue dates are calculated in `Asia/Kolkata`, so a queue
   resets at local midnight, not at 5:30 AM.
 - **Hand-picked responses.** Password hashes never leave the server.
+- **Wait-time estimate.** The average consultation time blends the doctor's
+  default with their last 10 real consultations, so the estimate is sensible
+  from the first patient and improves with data. Accidental clicks (under 30
+  seconds) and forgotten Complete buttons (over 2 hours) are ignored. The
+  remaining time of the patient currently with the doctor is subtracted, so an
+  estimate falls as a consultation progresses.
 
 ## Real-time events
 
@@ -147,7 +153,5 @@ To try ClinicQ locally with sample data, run `npm run seed:demo` inside `server/
 
 ## Known Limitations
 
-- Queues are closed manually; there is no automatic end-of-day reset yet
-- No wait-time estimate yet
 - No email or SMS notifications yet
 - No pre-booked appointments yet

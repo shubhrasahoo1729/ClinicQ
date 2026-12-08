@@ -39,7 +39,9 @@ export function useMyTokens() {
       setTokens((previous) =>
         previous
           ? previous.map((x) =>
-              x.id === t.id ? { ...x, status: t.status } : x,
+              x.id === t.id
+                ? { ...x, status: t.status, endReason: t.endReason }
+                : x,
             )
           : previous,
       );

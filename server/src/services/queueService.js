@@ -15,6 +15,7 @@ function announceChange(token) {
     number: token.number,
     status: token.status,
     doctorId: token.doctor,
+    endReason: token.endReason ?? null,
   });
 }
 
@@ -115,10 +116,11 @@ const TIMESTAMP_FOR = {
 
 const FINAL_STATES = ["completed", "skipped", "cancelled", "no_show"];
 
-export async function transitionToken(tokenId, toStatus) {
+export async function transitionToken(tokenId, toStatus, { reason } = {}) {
   const changes = { status: toStatus };
   if (TIMESTAMP_FOR[toStatus]) changes[TIMESTAMP_FOR[toStatus]] = new Date();
   if (FINAL_STATES.includes(toStatus)) changes.active = false;
+  if (reason) changes.endReason = reason;
 
   const token = await Token.findOneAndUpdate(
     { _id: tokenId, status: { $in: ALLOWED_FROM[toStatus] } },
