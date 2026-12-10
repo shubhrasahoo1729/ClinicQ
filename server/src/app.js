@@ -1,21 +1,28 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import authRoutes from "./routes/authRoutes.js";
 import clinicRoutes from "./routes/clinicRoutes.js";
 import doctorRoutes from "./routes/doctorRoutes.js";
 import staffRoutes from "./routes/staffRoutes.js";
-import { errorHandler } from "./middleware/errorHandler.js";
 import queueRoutes from "./routes/queueRoutes.js";
 import tokenRoutes from "./routes/tokenRoutes.js";
+import { allowedOrigins } from "./config/origins.js";
+import { errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
-app.use(cors());
+// Hosting platforms put a proxy in front of the app. Trusting it lets us see each visitor's real address.
+app.set("trust proxy", 1);
+
+app.use(helmet());
+app.use(cors({ origin: allowedOrigins() }));
 app.use(express.json());
 
-app.get("/health", (req, res) => {
+const health = (req, res) =>
   res.json({ status: "ok", message: "ClinicQ server is running" });
-});
+app.get("/health", health);
+app.get("/api/health", health);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/clinics", clinicRoutes);

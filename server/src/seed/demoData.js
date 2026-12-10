@@ -33,7 +33,7 @@ async function run() {
       address: "12 Park Street, Kolkata",
       phone: "9830012345",
       openTime: "09:00",
-      closeTime: "18:00",
+      closeTime: "23:59",
     }));
 
   const doctor1 = await ensureUser({

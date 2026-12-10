@@ -1,8 +1,11 @@
 import Logo from "./Logo";
 import Ticket from "./Ticket";
 import ServingBoard from "./ServingBoard";
+import { useServerStatus } from "../hooks/useServerStatus";
 
 export default function AuthLayout({ title, subtitle, children, footer }) {
+  const { ready, slow } = useServerStatus();
+
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       <aside className="hidden flex-col justify-between overflow-hidden bg-brand-900 p-10 text-white lg:flex">
@@ -44,6 +47,15 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
           <div className="mb-8 lg:hidden">
             <Logo size={36} />
           </div>
+          {slow && !ready && (
+            <p
+              role="status"
+              className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            >
+              The server is waking up after being idle. This can take up to a
+              minute.
+            </p>
+          )}
           <h1 className="font-display text-5xl font-bold tracking-wide">
             {title}
           </h1>

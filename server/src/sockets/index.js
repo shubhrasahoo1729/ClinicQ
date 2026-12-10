@@ -6,10 +6,11 @@ import User from "../models/User.js";
 import { setIO, rooms } from "../services/realtime.js";
 import { buildQueueView } from "../services/queueSnapshot.js";
 import { canManageDoctor } from "../utils/permissions.js";
+import { allowedOrigins } from "../config/origins.js";
 
 export function initSocket(httpServer) {
   const io = new Server(httpServer, {
-    cors: { origin: process.env.CLIENT_URL || "http://localhost:5173" },
+    cors: { origin: allowedOrigins() },
   });
 
   setIO(io);
