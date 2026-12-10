@@ -25,6 +25,7 @@ patient a digital token and gives the clinic one place to run the queue.
 - [x] Patient dashboard: join a queue and follow a live token card
 - [x] Receptionist and doctor dashboards with live queues
 - [x] Wait-time estimate, live on patient and staff screens
+- [x] Background jobs: live estimate refresh, no-show sweeper, end-of-day closer
 - [ ] Email notifications
 - [ ] Analytics dashboard
 - [ ] Deployment
@@ -151,7 +152,25 @@ To try ClinicQ locally with sample data, run `npm run seed:demo` inside `server/
 - **Receptionist:** `reception@clinicq.demo`
 - **Patients:** `patient1@clinicq.demo`, `patient2@clinicq.demo`, `patient3@clinicq.demo`
 
+## Background jobs
+
+A scheduler (`node-cron`) runs once a minute. Every job is a plain function that
+takes the current time as an argument, so tests can fake the clock.
+
+| Job               | What it does                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| No-show sweeper   | A patient called but not started within 10 minutes is marked no-show, so one absent person cannot block the queue                  |
+| End-of-day closer | After a clinic's closing time, closes each doctor's queue once, cancels waiting tokens, and lets a consultation in progress finish |
+| Live refresh      | While a consultation is running, re-sends the queue so wait estimates keep falling without anyone clicking                         |
+
+Jobs change tokens only through the same compare-and-set state machine as the API,
+so a job and a doctor's click can never both win. The closer claims each doctor with
+an atomic update, so running two copies of the server cannot close a queue twice.
+
+Settings (see `.env.example`): `JOBS_ENABLED`, `AUTO_CLOSE_ENABLED`, `NO_SHOW_AFTER_MINUTES`.
+
 ## Known Limitations
 
 - No email or SMS notifications yet
 - No pre-booked appointments yet
+- A consultation left "in progress" overnight stays open until staff complete it
