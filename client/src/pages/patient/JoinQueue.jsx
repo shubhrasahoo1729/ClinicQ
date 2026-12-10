@@ -1,18 +1,8 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
+import QueueStatusBadge from "../../components/QueueStatusBadge";
 import { getErrorMessage } from "../../utils/errors";
-import { inputClass, cardClass, DAYS } from "../../utils/ui";
-
-const STATUS_LABEL = {
-  open: "Queue open",
-  paused: "Queue paused",
-  closed: "Queue closed",
-};
-const STATUS_COLOR = {
-  open: "text-green-700",
-  paused: "text-amber-700",
-  closed: "text-gray-500",
-};
+import { inputClass, cardClass, primaryButton, DAYS } from "../../utils/ui";
 
 export default function JoinQueue({ activeDoctorIds, onJoined }) {
   const [clinics, setClinics] = useState(null);
@@ -104,7 +94,7 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
         <>
           <button
             onClick={() => setReloadKey((k) => k + 1)}
-            className="text-sm text-blue-600"
+            className="text-sm text-brand-600"
           >
             Refresh status
           </button>
@@ -116,27 +106,36 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
               return (
                 <li
                   key={d._id}
-                  className="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div>
-                    <p className="font-medium">
-                      {d.user?.name}{" "}
-                      <span className="text-gray-500 font-normal">
-                        · {d.specialization}
-                      </span>
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      {d.workingDays.map((n) => DAYS[n]).join(", ")} ·{" "}
-                      {d.startTime} to {d.endTime}
-                    </p>
-                    <p className={`text-sm ${STATUS_COLOR[d.queueStatus]}`}>
-                      {STATUS_LABEL[d.queueStatus]}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-800"
+                    >
+                      {(d.user?.name || "?")
+                        .replace(/^Dr\.?\s*/i, "")
+                        .charAt(0)
+                        .toUpperCase()}
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                      <p className="font-semibold leading-tight">
+                        {d.user?.name}
+                      </p>
+                      <p className="text-sm text-gray-600">
+                        {d.specialization}
+                      </p>
+                      <p className="text-sm text-gray-600">
+                        {d.workingDays.map((n) => DAYS[n]).join(", ")},{" "}
+                        {d.startTime} to {d.endTime}
+                      </p>
+                      <QueueStatusBadge status={d.queueStatus} />
+                    </div>
                   </div>
                   <button
                     onClick={() => join(d._id)}
                     disabled={joining || hasToken || d.queueStatus !== "open"}
-                    className="bg-blue-600 text-white rounded px-3 py-2 text-sm disabled:opacity-50 w-full sm:w-auto"
+                    className={`${primaryButton} w-full sm:w-auto`}
                   >
                     {hasToken
                       ? "Already in queue"

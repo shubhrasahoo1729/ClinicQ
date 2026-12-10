@@ -9,6 +9,7 @@ import { useMyDoctors } from "../../hooks/useMyDoctors";
 import { useQueue } from "../../hooks/useQueue";
 import { useAction } from "../../hooks/useAction";
 import { useSocket } from "../../context/useSocket";
+import Stat from "../../components/Stat";
 import {
   inputClass,
   primaryButton,
@@ -24,7 +25,7 @@ export default function ReceptionDashboard() {
 
   const [selectedId, setSelectedId] = useState("");
   const [form, setForm] = useState({ patientName: "", patientPhone: "" });
-  const [notice, setNotice] = useState("");
+  const [issuedToken, setIssuedToken] = useState(null);
 
   // Until the receptionist picks one, show the first doctor
   const doctorId = selectedId || doctors?.[0]?._id || null;
@@ -39,25 +40,25 @@ export default function ReceptionDashboard() {
 
   function chooseDoctor(id) {
     setSelectedId(id);
-    setNotice("");
+    setIssuedToken(null);
   }
 
   async function issueToken(e) {
     e.preventDefault();
-    setNotice("");
+    setIssuedToken(null);
 
     const payload = { doctorId, patientName: form.patientName };
     if (form.patientPhone) payload.patientPhone = form.patientPhone;
 
     const res = await run(() => api.post("/queue/walk-in", payload));
     if (res) {
-      const { token, patientsAhead } = res.data;
+      const { token } = res.data;
       setForm({ patientName: "", patientPhone: "" });
-      setNotice(
-        `Token ${token.number} issued to ${token.patientName}. ${patientsAhead} ${
-          patientsAhead === 1 ? "person is" : "people are"
-        } ahead.`,
-      );
+      setIssuedToken({
+        id: token.id || token._id,
+        number: token.number,
+        patientName: token.patientName,
+      });
     }
   }
 
@@ -69,6 +70,22 @@ export default function ReceptionDashboard() {
     run(() => api.patch(`/tokens/${t.id}/cancel`));
   }
 
+  let liveNotice = "";
+  if (issuedToken && snapshot) {
+    const waitingIndex = snapshot.waiting.findIndex(
+      (t) => t.id === issuedToken.id,
+    );
+
+    if (waitingIndex !== -1) {
+      const ahead = waitingIndex + (snapshot.current ? 1 : 0);
+      liveNotice = `Token ${issuedToken.number} issued to ${issuedToken.patientName}. ${ahead} ${
+        ahead === 1 ? "person is" : "people are"
+      } ahead.`;
+    } else if (snapshot.current?.id === issuedToken.id) {
+      liveNotice = `Token ${issuedToken.number} (${issuedToken.patientName}) is now being served.`;
+    }
+  }
+
   const message = loadError || queueError || error;
 
   return (
@@ -76,7 +93,9 @@ export default function ReceptionDashboard() {
       <Navbar />
       <main className="max-w-5xl mx-auto p-4 space-y-4">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold">Reception</h1>
+          <h1 className="font-display text-4xl font-bold tracking-wide">
+            Reception
+          </h1>
           <ConnectionBadge />
         </div>
 
@@ -96,7 +115,7 @@ export default function ReceptionDashboard() {
                 onClick={() => chooseDoctor(d._id)}
                 className={`px-4 py-2 rounded ${
                   d._id === doctorId
-                    ? "bg-blue-600 text-white"
+                    ? "bg-brand-600 text-white"
                     : "bg-white border"
                 }`}
               >
@@ -111,18 +130,21 @@ export default function ReceptionDashboard() {
         {snapshot && (
           <>
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-semibold">
-                {snapshot.doctor.name}{" "}
-                <span className="text-gray-500 font-normal">
-                  · {snapshot.doctor.specialization}
+              <h2 className="text-lg font-semibold">
+                {snapshot.doctor.name}
+                <span className="ml-2 text-base font-normal text-gray-600">
+                  {snapshot.doctor.specialization}
                 </span>
               </h2>
               <QueueStatusBadge status={status} />
-              <span className="text-sm text-gray-600">
-                Waiting {snapshot.waitingCount} · Completed today{" "}
-                {snapshot.completedToday} · Avg visit{" "}
-                {snapshot.avgConsultMinutes} min
-              </span>
+              <div className="flex flex-wrap gap-2 sm:ml-auto">
+                <Stat label="Waiting" value={snapshot.waitingCount} />
+                <Stat label="Completed today" value={snapshot.completedToday} />
+                <Stat
+                  label="Avg visit"
+                  value={`${snapshot.avgConsultMinutes} min`}
+                />
+              </div>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -160,7 +182,9 @@ export default function ReceptionDashboard() {
                       open.
                     </p>
                   )}
-                  {notice && <p className="text-sm text-green-700">{notice}</p>}
+                  {liveNotice && (
+                    <p className="text-sm text-green-700">{liveNotice}</p>
+                  )}
                 </form>
 
                 <CurrentPatient current={snapshot.current} />

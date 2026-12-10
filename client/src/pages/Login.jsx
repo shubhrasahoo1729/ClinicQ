@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import AuthLayout from "../components/AuthLayout";
 import { roleHome } from "../utils/roleHome";
 import { getErrorMessage } from "../utils/errors";
+import { inputClass, primaryButton } from "../utils/ui";
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const expired = params.get("expired");
+
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -31,53 +34,73 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm bg-white p-6 rounded-xl shadow space-y-4"
-      >
-        <h1 className="text-2xl font-semibold">Log in to ClinicQ</h1>
+    <AuthLayout
+      title="Log in"
+      subtitle="Welcome back. Pick up where you left off."
+      footer={
+        <>
+          New patient?{" "}
+          <Link
+            to="/register"
+            className="font-semibold text-brand-700 hover:underline"
+          >
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
         {expired && !error && (
-          <p className="text-sm text-amber-700">
-            Your session ended. Please log in again.
+          <p
+            role="status"
+            className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"
+          >
+            Your session ended. Log in again to continue.
           </p>
         )}
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            {error}
+          </p>
+        )}
 
-        <input
-          name="email"
-          type="email"
-          placeholder="Email"
-          value={form.email}
-          onChange={handleChange}
-          required
-          className="w-full border rounded px-3 py-2"
-        />
-        <input
-          name="password"
-          type="password"
-          placeholder="Password"
-          value={form.password}
-          onChange={handleChange}
-          required
-          className="w-full border rounded px-3 py-2"
-        />
+        <label className="block text-sm font-medium">
+          Email
+          <input
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={handleChange}
+            required
+            className={`${inputClass} mt-1.5`}
+          />
+        </label>
+
+        <label className="block text-sm font-medium">
+          Password
+          <input
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            value={form.password}
+            onChange={handleChange}
+            required
+            className={`${inputClass} mt-1.5`}
+          />
+        </label>
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-blue-600 text-white rounded py-2 disabled:opacity-60"
+          className={`${primaryButton} w-full`}
         >
           {submitting ? "Logging in..." : "Log in"}
         </button>
-
-        <p className="text-sm">
-          New patient?{" "}
-          <Link to="/register" className="text-blue-600">
-            Create an account
-          </Link>
-        </p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

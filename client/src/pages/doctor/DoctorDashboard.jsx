@@ -4,6 +4,7 @@ import ConnectionBadge from "../../components/ConnectionBadge";
 import QueueStatusBadge from "../../components/QueueStatusBadge";
 import CurrentPatient from "../../components/CurrentPatient";
 import WaitingList from "../../components/WaitingList";
+import Stat from "../../components/Stat";
 import { useMyDoctors } from "../../hooks/useMyDoctors";
 import { useQueue } from "../../hooks/useQueue";
 import { useAction } from "../../hooks/useAction";
@@ -62,15 +63,15 @@ export default function DoctorDashboard() {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
       <main className="max-w-5xl mx-auto p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold">
-            {snapshot ? snapshot.doctor.name : "Doctor"}{" "}
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="font-display text-4xl font-bold tracking-wide">
+              {snapshot ? snapshot.doctor.name : "Doctor"}
+            </h1>
             {snapshot && (
-              <span className="text-gray-500 font-normal text-base">
-                · {snapshot.doctor.specialization}
-              </span>
+              <p className="text-gray-600">{snapshot.doctor.specialization}</p>
             )}
-          </h1>
+          </div>
           <ConnectionBadge />
         </div>
 
@@ -89,18 +90,21 @@ export default function DoctorDashboard() {
                     onClick={() => changeStatus(value)}
                     disabled={busy || !connected || status === value}
                     className={`px-3 py-2 rounded border text-sm disabled:opacity-60 ${
-                      status === value ? "bg-blue-600 text-white" : "bg-white"
+                      status === value ? "bg-brand-600 text-white" : "bg-white"
                     }`}
                   >
                     {label}
                   </button>
                 ))}
               </div>
-              <span className="text-sm text-gray-600 sm:ml-auto">
-                Waiting {snapshot.waitingCount} · Completed today{" "}
-                {snapshot.completedToday} · Avg visit{" "}
-                {snapshot.avgConsultMinutes} min
-              </span>
+              <div className="flex flex-wrap gap-6 sm:ml-auto">
+                <Stat label="Waiting" value={snapshot.waitingCount} />
+                <Stat label="Completed today" value={snapshot.completedToday} />
+                <Stat
+                  label="Avg visit"
+                  value={`${snapshot.avgConsultMinutes} min`}
+                />
+              </div>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -108,7 +112,7 @@ export default function DoctorDashboard() {
                 <button
                   onClick={callNext}
                   disabled={!canCall}
-                  className="w-full bg-blue-600 text-white rounded-xl py-4 text-lg font-semibold disabled:opacity-50"
+                  className="w-full rounded-2xl bg-brand-600 px-5 py-5 font-display text-2xl font-bold tracking-wide text-white shadow-card transition hover:bg-brand-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600 disabled:shadow-none"
                 >
                   {callLabel}
                 </button>
@@ -119,7 +123,7 @@ export default function DoctorDashboard() {
                       <button
                         onClick={() => act(current.id, "start")}
                         disabled={busy || !connected}
-                        className="bg-blue-600 text-white rounded px-4 py-2 disabled:opacity-50"
+                        className="bg-brand-600 text-white rounded px-4 py-2 disabled:opacity-50"
                       >
                         Start consultation
                       </button>

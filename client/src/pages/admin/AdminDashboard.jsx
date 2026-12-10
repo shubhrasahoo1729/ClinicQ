@@ -18,13 +18,20 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
       <main className="max-w-5xl mx-auto p-4 space-y-4">
-        <nav className="flex gap-2 overflow-x-auto">
+        <nav
+          role="tablist"
+          className="inline-flex max-w-full overflow-x-auto rounded-xl bg-gray-200/70 p-1"
+        >
           {tabs.map((t) => (
             <button
               key={t.key}
+              role="tab"
+              aria-selected={active === t.key}
               onClick={() => setActive(t.key)}
-              className={`px-4 py-2 rounded whitespace-nowrap ${
-                active === t.key ? "bg-blue-600 text-white" : "bg-white border"
+              className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                active === t.key
+                  ? "bg-white text-ink shadow-sm"
+                  : "text-gray-600 hover:text-ink"
               }`}
             >
               {t.label}

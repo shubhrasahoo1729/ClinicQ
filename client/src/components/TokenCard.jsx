@@ -1,56 +1,63 @@
 import { useQueue } from "../hooks/useQueue";
 import { isFinal } from "../utils/tokenStatus";
 import { formatWait } from "../utils/waitTime";
-import { cardClass } from "../utils/ui";
+import { smallButton } from "../utils/ui";
+import Ticket from "./Ticket";
+import ServingBoard from "./ServingBoard";
 
-const TONE = {
-  waiting: "border-blue-200",
-  called: "border-green-500 bg-green-50",
-  in_consultation: "border-amber-400 bg-amber-50",
-  completed: "border-gray-200",
-  skipped: "border-gray-200",
-  cancelled: "border-gray-200",
-  no_show: "border-gray-200",
-  ended: "border-gray-200",
-};
-
-const MESSAGE = {
-  called: "It's your turn! Please go to the doctor now.",
-  in_consultation: "Your consultation is in progress.",
-  completed: "Your visit is complete. Take care!",
-  skipped: "Your token was skipped. You can join the queue again.",
-  cancelled: "Your token was cancelled.",
-  no_show: "You were marked as not present. You can join the queue again.",
-  ended: "This token is no longer active.",
+const COPY = {
+  called: { title: "It's your turn", text: "Please go to the doctor now." },
+  in_consultation: {
+    title: "With the doctor",
+    text: "Your consultation is in progress.",
+  },
+  completed: { title: "Visit complete", text: "Take care!" },
+  skipped: { title: "Token skipped", text: "You can join the queue again." },
+  cancelled: { title: "Token cancelled", text: "" },
+  no_show: {
+    title: "Marked as not present",
+    text: "You can join the queue again.",
+  },
+  ended: {
+    title: "No longer active",
+    text: "This token is no longer in the queue.",
+  },
 };
 
 // Tokens ended by a background job get a specific explanation
-const SYSTEM_MESSAGE = {
-  "no_show:timeout":
-    "You did not reach the doctor in time after being called, so you were marked as not present. You can join the queue again.",
-  "no_show:closing":
-    "The clinic closed before you arrived, so you were marked as not present.",
-  "cancelled:closing":
-    "The clinic has closed for today, so your token was cancelled.",
+const SYSTEM_COPY = {
+  "no_show:timeout": {
+    title: "Marked as not present",
+    text: "You did not reach the doctor in time after being called. You can join the queue again.",
+  },
+  "no_show:closing": {
+    title: "Clinic closed",
+    text: "The clinic closed before you arrived, so you were marked as not present.",
+  },
+  "cancelled:closing": {
+    title: "Clinic closed",
+    text: "The clinic has closed for today, so your token was cancelled.",
+  },
+};
+
+const TONE = {
+  waiting: "waiting",
+  called: "called",
+  in_consultation: "active",
 };
 
 export default function TokenCard({ token, onCancel, onDismiss }) {
   const ended = isFinal(token.status);
-
-  // Watch the live queue only while the token is still in play
   const { snapshot } = useQueue(ended ? null : token.doctor.id);
 
   // Prefer live numbers. Fall back to the REST values until the first snapshot arrives.
   const nowServing = snapshot
     ? (snapshot.current?.number ?? null)
     : token.nowServing;
-  const myIndex = snapshot?.waiting.findIndex(
-    (t) => t.isMine || t.number === token.number,
-  );
-  const mine = myIndex >= 0 ? snapshot.waiting[myIndex] : null;
+  const mine = snapshot?.waiting.find((t) => t.isMine);
   const patientsAhead = snapshot
     ? mine
-      ? (mine.patientsAhead ?? myIndex)
+      ? mine.patientsAhead
       : 0
     : token.patientsAhead;
   const estimate = snapshot
@@ -61,88 +68,74 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
   const samples = snapshot ? snapshot.estimateSamples : token.estimateSamples;
   const paused = snapshot?.doctor.queueStatus === "paused";
 
-  let message =
-    SYSTEM_MESSAGE[`${token.status}:${token.endReason}`] ||
-    MESSAGE[token.status];
+  let copy =
+    SYSTEM_COPY[`${token.status}:${token.endReason}`] || COPY[token.status];
   if (token.status === "waiting") {
-    message =
+    copy =
       patientsAhead === 0
-        ? "You are next. Please stay close."
-        : `${patientsAhead} ${patientsAhead === 1 ? "person is" : "people are"} ahead of you.`;
+        ? {
+            title: "You are next",
+            text: "Please stay close to the doctor's room.",
+          }
+        : {
+            title: `${patientsAhead} ${patientsAhead === 1 ? "person" : "people"} ahead`,
+            text: "",
+          };
   }
 
-  return (
-    <div className={`${cardClass} border-2 ${TONE[token.status]}`}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm text-gray-600">
-            {token.doctor.name} · {token.doctor.specialization}
-          </p>
-          <p className="mt-2 text-sm text-gray-500">Your token</p>
-          <p className="text-5xl font-bold">{token.number}</p>
-        </div>
-
-        {!ended && (
-          <div className="text-right text-sm text-gray-600">
-            <p>Now serving</p>
-            <p className="text-3xl font-semibold text-gray-900">
-              {nowServing ?? "-"}
-            </p>
-            {token.status === "waiting" && (
-              <>
-                <p className="mt-2">People ahead</p>
-                <p className="text-3xl font-semibold text-gray-900">
-                  {patientsAhead}
-                </p>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-
-      <p role="status" className="mt-3 font-medium">
-        {message}
+  const footer = (
+    <>
+      <p
+        role="status"
+        className="font-display text-3xl font-bold leading-tight tracking-wide"
+      >
+        {copy.title}
       </p>
+      {copy.text && <p className="mt-1 text-gray-700">{copy.text}</p>}
 
       {token.status === "waiting" && estimate != null && (
-        <div className="mt-2 rounded bg-blue-50 px-3 py-2 text-sm">
-          <p>
-            Estimated wait:{" "}
-            <span className="font-semibold">{formatWait(estimate)}</span>
-          </p>
+        <div className="mt-3 rounded-xl border border-ticket-edge bg-white/70 px-3 py-2">
+          <p className="text-xs text-gray-600">Estimated wait</p>
+          <p className="text-lg font-semibold">{formatWait(estimate)}</p>
           {samples < 3 && (
-            <p className="text-gray-600">
-              This estimate gets more accurate as the day goes on.
+            <p className="mt-0.5 text-xs text-gray-600">
+              Gets more accurate as the day goes on.
             </p>
           )}
         </div>
       )}
 
       {paused && !ended && (
-        <p className="mt-1 text-sm text-amber-700">
-          The doctor has paused the queue for a moment, so your wait may be
-          longer.
+        <p className="mt-2 text-sm text-amber-800">
+          The doctor has paused the queue, so your wait may be longer.
         </p>
       )}
 
-      <div className="mt-3 flex gap-2">
+      <div className="mt-4 flex gap-2">
         {token.status === "waiting" && (
-          <button
-            onClick={() => onCancel(token)}
-            className="border rounded px-3 py-2 text-sm"
-          >
+          <button onClick={() => onCancel(token)} className={smallButton}>
             Cancel token
           </button>
         )}
         {ended && (
-          <button
-            onClick={() => onDismiss(token.id)}
-            className="border rounded px-3 py-2 text-sm"
-          >
+          <button onClick={() => onDismiss(token.id)} className={smallButton}>
             Dismiss
           </button>
         )}
       </div>
-    </div>
+    </>
+  );
+
+  return (
+    <Ticket
+      number={token.number}
+      doctor={token.doctor.name}
+      detail={token.doctor.specialization}
+      tone={ended ? "ended" : TONE[token.status]}
+      aside={
+        ended ? null : <ServingBoard number={nowServing} className="w-28" />
+      }
+      footer={footer}
+    />
   );
 }

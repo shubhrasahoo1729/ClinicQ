@@ -1,1 +1,69 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Big Shoulders Display', 'Public Sans', ui-sans-serif, sans-serif;
+
+  --color-canvas: #f2f6f4;
+  --color-ink: #10231f;
+
+  /* Brand: spruce green. Change these eleven values to rebrand the whole app. */
+  --color-brand-50: #eefbf8;
+  --color-brand-100: #d3f5ee;
+  --color-brand-200: #a9eadd;
+  --color-brand-300: #72d9c8;
+  --color-brand-400: #3cc1ae;
+  --color-brand-500: #19a190;
+  --color-brand-600: #0f7a6d;
+  --color-brand-700: #0d6459;
+  --color-brand-800: #0f504a;
+  --color-brand-900: #103f3b;
+  --color-brand-950: #062a27;
+
+  /* Greys with a hint of green, so neutrals belong to the brand */
+  --color-gray-50: #f2f6f4;
+  --color-gray-100: #e7eeeb;
+  --color-gray-200: #d3ded9;
+  --color-gray-300: #b6c6c0;
+  --color-gray-400: #7a8f88;
+  --color-gray-500: #5e7169;
+  --color-gray-600: #4f625c;
+  --color-gray-700: #3b4b46;
+  --color-gray-800: #25332f;
+  --color-gray-900: #10231f;
+  --color-gray-950: #0a1613;
+
+  /* The paper of a queue ticket */
+  --color-ticket: #fff7e0;
+  --color-ticket-edge: #efd89a;
+
+  --shadow-card: 0 1px 2px rgb(16 35 31 / 0.06), 0 10px 28px -14px rgb(16 35 31 / 0.22);
+  --shadow-ticket: 0 2px 0 rgb(16 35 31 / 0.04), 0 18px 36px -18px rgb(120 80 10 / 0.38);
+
+  /* One deliberate moment: the ring that pulses when it becomes your turn */
+  --animate-call-pulse: call-pulse 1.6s ease-out 3;
+  @keyframes call-pulse {
+    0% { box-shadow: 0 0 0 0 rgb(22 163 74 / 0.5); }
+    100% { box-shadow: 0 0 0 18px rgb(22 163 74 / 0); }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

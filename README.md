@@ -174,3 +174,10 @@ Settings (see `.env.example`): `JOBS_ENABLED`, `AUTO_CLOSE_ENABLED`, `NO_SHOW_AF
 - No email or SMS notifications yet
 - No pre-booked appointments yet
 - A consultation left "in progress" overnight stays open until staff complete it
+
+## Design
+
+The interface is built around the objects of a clinic waiting room: the patient's
+queue token is drawn as a paper ticket, and "now serving" is a dark display board
+with amber digits. Type is Big Shoulders Display for numbers and titles, and
+Public Sans for text. All colours live in `client/src/index.css`.

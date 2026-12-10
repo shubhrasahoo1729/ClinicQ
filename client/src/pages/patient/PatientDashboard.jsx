@@ -32,8 +32,10 @@ export default function PatientDashboard() {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
       <main className="max-w-2xl mx-auto p-4 space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold">Your queue today</h1>
+        <div className="flex items-end justify-between gap-3">
+          <h1 className="font-display text-4xl font-bold tracking-wide">
+            Your queue today
+          </h1>
           <ConnectionBadge />
         </div>
 
@@ -57,7 +59,7 @@ export default function PatientDashboard() {
         {tokens?.length === 0 && (
           <div className={cardClass}>
             <p className="text-gray-600">
-              You have no active token. Join a queue below.
+              You are not in a queue yet. Choose a clinic below to get a token.
             </p>
           </div>
         )}

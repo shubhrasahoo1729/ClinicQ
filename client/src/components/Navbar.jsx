@@ -1,20 +1,38 @@
 import { useAuth } from "../context/AuthContext";
+import Logo from "./Logo";
+
+const ROLE_LABEL = {
+  patient: "Patient",
+  receptionist: "Reception",
+  doctor: "Doctor",
+  admin: "Admin",
+};
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const initial = user.name?.trim()?.[0]?.toUpperCase() || "?";
 
   return (
-    <header className="bg-white border-b">
-      <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 px-4 py-3">
-        <span className="font-semibold text-blue-600">ClinicQ</span>
-        <div className="flex items-center gap-3 text-sm min-w-0">
-          <span className="truncate hidden sm:inline">
-            {user.name} · {user.role}
+    <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/90 backdrop-blur">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+        <Logo size={34} />
+
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="min-w-0 text-right">
+            <p className="hidden truncate text-sm font-semibold leading-tight sm:block">
+              {user.name}
+            </p>
+            <p className="text-xs text-gray-600">{ROLE_LABEL[user.role]}</p>
+          </div>
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-800"
+          >
+            {initial}
           </span>
-          <span className="truncate capitalize sm:hidden">{user.role}</span>
           <button
             onClick={logout}
-            className="border rounded px-3 py-2 shrink-0"
+            className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium transition hover:bg-gray-50"
           >
             Log out
           </button>

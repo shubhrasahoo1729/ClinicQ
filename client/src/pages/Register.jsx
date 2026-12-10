@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import AuthLayout from "../components/AuthLayout";
 import { roleHome } from "../utils/roleHome";
 import { getErrorMessage } from "../utils/errors";
+import { inputClass, primaryButton } from "../utils/ui";
 
 export default function Register() {
   const { register } = useAuth();
@@ -24,7 +26,7 @@ export default function Register() {
     setError("");
     setSubmitting(true);
     try {
-      // Don't send an empty phone, because the server expects 10 digits or nothing
+      // The server expects 10 digits or nothing, so an empty phone is left out
       const payload = { ...form };
       if (!payload.phone) delete payload.phone;
 
@@ -38,63 +40,93 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm bg-white p-6 rounded-xl shadow space-y-4"
-      >
-        <h1 className="text-2xl font-semibold">Create your account</h1>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+    <AuthLayout
+      title="Create account"
+      subtitle="Get a token from your phone and skip the crowded waiting room."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            className="font-semibold text-brand-700 hover:underline"
+          >
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            {error}
+          </p>
+        )}
 
-        <input
-          name="name"
-          placeholder="Full name"
-          value={form.name}
-          onChange={handleChange}
-          required
-          className="w-full border rounded px-3 py-2"
-        />
-        <input
-          name="email"
-          type="email"
-          placeholder="Email"
-          value={form.email}
-          onChange={handleChange}
-          required
-          className="w-full border rounded px-3 py-2"
-        />
-        <input
-          name="phone"
-          placeholder="Phone (10 digits, optional)"
-          value={form.phone}
-          onChange={handleChange}
-          className="w-full border rounded px-3 py-2"
-        />
-        <input
-          name="password"
-          type="password"
-          placeholder="Password (8+ characters, letter and number)"
-          value={form.password}
-          onChange={handleChange}
-          required
-          className="w-full border rounded px-3 py-2"
-        />
+        <label className="block text-sm font-medium">
+          Full name
+          <input
+            name="name"
+            autoComplete="name"
+            value={form.name}
+            onChange={handleChange}
+            required
+            className={`${inputClass} mt-1.5`}
+          />
+        </label>
+
+        <label className="block text-sm font-medium">
+          Email
+          <input
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={handleChange}
+            required
+            className={`${inputClass} mt-1.5`}
+          />
+        </label>
+
+        <label className="block text-sm font-medium">
+          Phone (optional)
+          <input
+            name="phone"
+            inputMode="numeric"
+            autoComplete="tel"
+            placeholder="10 digits"
+            value={form.phone}
+            onChange={handleChange}
+            className={`${inputClass} mt-1.5`}
+          />
+        </label>
+
+        <label className="block text-sm font-medium">
+          Password
+          <input
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            value={form.password}
+            onChange={handleChange}
+            required
+            className={`${inputClass} mt-1.5`}
+          />
+          <span className="mt-1 block text-xs font-normal text-gray-600">
+            At least 8 characters, with a letter and a number.
+          </span>
+        </label>
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-blue-600 text-white rounded py-2 disabled:opacity-60"
+          className={`${primaryButton} w-full`}
         >
-          {submitting ? "Creating account..." : "Register"}
+          {submitting ? "Creating account..." : "Create account"}
         </button>
-
-        <p className="text-sm">
-          Already have an account?{" "}
-          <Link to="/login" className="text-blue-600">
-            Log in
-          </Link>
-        </p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

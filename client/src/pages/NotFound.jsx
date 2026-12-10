@@ -8,7 +8,7 @@ export default function NotFound() {
         <p className="text-gray-600">That page does not exist.</p>
         <Link
           to="/"
-          className="inline-block bg-blue-600 text-white rounded px-4 py-2"
+          className="inline-block bg-brand-600 text-white rounded px-4 py-2"
         >
           Go to my dashboard
         </Link>
