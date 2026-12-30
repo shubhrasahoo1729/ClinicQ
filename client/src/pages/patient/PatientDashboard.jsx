@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import api from "../../api/axios";
 import Navbar from "../../components/Navbar";
 import ConnectionBadge from "../../components/ConnectionBadge";
@@ -12,15 +12,23 @@ import { cardClass } from "../../utils/ui";
 export default function PatientDashboard() {
   const { tokens, error, refresh, setStatus, dismiss } = useMyTokens();
   const [actionError, setActionError] = useState("");
+  const [joinRefreshKey, setJoinRefreshKey] = useState(0);
+
+  const triggerJoinRefresh = useCallback(
+    () => setJoinRefreshKey((k) => k + 1),
+    [],
+  );
 
   async function handleCancel(token) {
     setActionError("");
     try {
       const res = await api.patch(`/tokens/${token.id}/cancel`);
       setStatus(token.id, res.data.token.status);
+      triggerJoinRefresh();
     } catch (err) {
       setActionError(getErrorMessage(err));
       refresh(); // the token may have changed under us (for example, it was just called)
+      triggerJoinRefresh();
     }
   }
 
@@ -70,10 +78,15 @@ export default function PatientDashboard() {
             token={t}
             onCancel={handleCancel}
             onDismiss={dismiss}
+            onQueueChange={triggerJoinRefresh}
           />
         ))}
 
-        <JoinQueue activeDoctorIds={activeDoctorIds} onJoined={refresh} />
+        <JoinQueue
+          activeDoctorIds={activeDoctorIds}
+          onJoined={refresh}
+          refreshSignal={joinRefreshKey}
+        />
       </main>
     </div>
   );

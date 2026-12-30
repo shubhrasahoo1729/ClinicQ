@@ -1,3 +1,4 @@
+import Clinic from "../models/Clinic.js";
 import Token from "../models/Token.js";
 import { todayIST } from "../utils/dates.js";
 import { viewToken } from "../utils/tokenShapes.js";
@@ -10,12 +11,13 @@ const IN_PLAY = ["waiting", "called", "in_consultation"];
 export async function getTodayQueue(doctor) {
   const date = todayIST();
 
-  const [inPlay, completedToday, durations] = await Promise.all([
+  const [inPlay, completedToday, durations, clinic] = await Promise.all([
     Token.find({ doctor: doctor._id, date, status: { $in: IN_PLAY } }).sort({
       number: 1,
     }),
     Token.countDocuments({ doctor: doctor._id, date, status: "completed" }),
     getRecentDurations(doctor._id), // NEW
+    doctor.clinic ? Clinic.findById(doctor.clinic).select("isActive") : null,
   ]);
 
   const current = inPlay.find((t) => t.status !== "waiting") || null;
@@ -24,8 +26,17 @@ export async function getTodayQueue(doctor) {
     durations,
     doctor.avgConsultMinutes,
   ); // NEW
+  const clinicActive = doctor.clinic ? Boolean(clinic?.isActive) : undefined;
 
-  return { date, current, waiting, completedToday, avgMinutes, samples }; // NEW: avgMinutes, samples
+  return {
+    date,
+    current,
+    waiting,
+    completedToday,
+    avgMinutes,
+    samples,
+    clinicActive,
+  }; // NEW: avgMinutes, samples
 }
 
 // Shapes the raw data for one kind of viewer. The doctor must have `user` populated.
@@ -53,6 +64,9 @@ export function formatQueueView(
       name: doctor.user?.name,
       specialization: doctor.specialization,
       queueStatus: doctor.queueStatus,
+      ...(data.clinicActive !== undefined && {
+        clinicActive: data.clinicActive,
+      }),
     },
     date: data.date,
     current: data.current ? viewToken(data.current, view) : null,

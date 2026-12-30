@@ -181,3 +181,14 @@ The interface is built around the objects of a clinic waiting room: the patient'
 queue token is drawn as a paper ticket, and "now serving" is a dark display board
 with amber digits. Type is Big Shoulders Display for numbers and titles, and
 Public Sans for text. All colours live in `client/src/index.css`.
+
+## Live demo
+
+- App: https://clinicq-nine.vercel.app
+- API health check: https://clinicq-api-ibk2.onrender.com/api/health
+
+Try each role with the password `Demo@12345`:
+`patient1@clinicq.demo`, `reception@clinicq.demo`, `doctor@clinicq.demo`
+
+The server runs on a free plan and sleeps when idle, so the first visit after a
+quiet period can take up to a minute while it wakes up.

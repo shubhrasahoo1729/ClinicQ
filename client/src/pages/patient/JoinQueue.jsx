@@ -4,7 +4,11 @@ import QueueStatusBadge from "../../components/QueueStatusBadge";
 import { getErrorMessage } from "../../utils/errors";
 import { inputClass, cardClass, primaryButton, DAYS } from "../../utils/ui";
 
-export default function JoinQueue({ activeDoctorIds, onJoined }) {
+export default function JoinQueue({
+  activeDoctorIds,
+  onJoined,
+  refreshSignal = 0,
+}) {
   const [clinics, setClinics] = useState(null);
   const [clinicId, setClinicId] = useState("");
   const [doctorsState, setDoctorsState] = useState({
@@ -14,6 +18,12 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [joiningId, setJoiningId] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const onFocus = () => setReloadKey((k) => k + 1);
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -28,7 +38,7 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [reloadKey, refreshSignal]);
 
   useEffect(() => {
     if (!clinicId) return;
@@ -44,10 +54,14 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
     return () => {
       ignore = true;
     };
-  }, [clinicId, reloadKey]);
+  }, [clinicId, reloadKey, refreshSignal]);
 
   // Ignore a list that belongs to a previously selected clinic
   const doctors = doctorsState.clinicId === clinicId ? doctorsState.list : null;
+  const clinicInactive =
+    Boolean(clinicId) &&
+    clinics !== null &&
+    !clinics.some((c) => c._id === clinicId);
 
   async function join(doctorId) {
     setError("");
@@ -58,6 +72,7 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
       setReloadKey((k) => k + 1);
     } catch (err) {
       setError(getErrorMessage(err));
+      setReloadKey((k) => k + 1);
     } finally {
       setJoiningId("");
     }
@@ -73,16 +88,32 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
       ) : (
         <select
           value={clinicId}
-          onChange={(e) => setClinicId(e.target.value)}
+          onChange={(e) => {
+            setError("");
+            setClinicId(e.target.value);
+          }}
           className={inputClass}
         >
           <option value="">Select a clinic</option>
+          {clinicInactive && (
+            <option value={clinicId}>Selected clinic (deactivated)</option>
+          )}
           {clinics.map((c) => (
             <option key={c._id} value={c._id}>
               {c.name}
             </option>
           ))}
         </select>
+      )}
+
+      {clinicInactive && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
+          This clinic is currently deactivated by the admin. You cannot join its
+          queue until it is reactivated.
+        </div>
       )}
 
       {clinicId && doctors === null && <p>Loading doctors...</p>}
@@ -93,7 +124,10 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
       {doctors && (
         <>
           <button
-            onClick={() => setReloadKey((k) => k + 1)}
+            onClick={() => {
+              setError("");
+              setReloadKey((k) => k + 1);
+            }}
             className="text-sm text-brand-600"
           >
             Refresh status
@@ -102,6 +136,18 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
             {doctors.map((d) => {
               const hasToken = activeDoctorIds.includes(d._id);
               const joining = joiningId === d._id;
+              const disabled =
+                joining ||
+                hasToken ||
+                clinicInactive ||
+                d.queueStatus !== "open";
+
+              let buttonLabel = "Join queue";
+              if (hasToken) buttonLabel = "Already in queue";
+              else if (joining) buttonLabel = "Joining...";
+              else if (clinicInactive) buttonLabel = "Clinic deactivated";
+              else if (d.queueStatus === "closed") buttonLabel = "Queue closed";
+              else if (d.queueStatus === "paused") buttonLabel = "Queue paused";
 
               return (
                 <li
@@ -129,19 +175,17 @@ export default function JoinQueue({ activeDoctorIds, onJoined }) {
                         {d.workingDays.map((n) => DAYS[n]).join(", ")},{" "}
                         {d.startTime} to {d.endTime}
                       </p>
-                      <QueueStatusBadge status={d.queueStatus} />
+                      <QueueStatusBadge
+                        status={clinicInactive ? "closed" : d.queueStatus}
+                      />
                     </div>
                   </div>
                   <button
                     onClick={() => join(d._id)}
-                    disabled={joining || hasToken || d.queueStatus !== "open"}
+                    disabled={disabled}
                     className={`${primaryButton} w-full sm:w-auto`}
                   >
-                    {hasToken
-                      ? "Already in queue"
-                      : joining
-                        ? "Joining..."
-                        : "Join queue"}
+                    {buttonLabel}
                   </button>
                 </li>
               );

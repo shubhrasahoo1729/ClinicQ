@@ -125,7 +125,7 @@ export async function transitionToken(tokenId, toStatus, { reason } = {}) {
   const token = await Token.findOneAndUpdate(
     { _id: tokenId, status: { $in: ALLOWED_FROM[toStatus] } },
     { $set: changes },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!token) {
@@ -165,7 +165,7 @@ export async function callNext(doctor) {
   const token = await Token.findOneAndUpdate(
     { doctor: doctor._id, date, status: "waiting" },
     { $set: { status: "called", calledAt: new Date() } },
-    { sort: { number: 1 }, new: true },
+    { sort: { number: 1 }, returnDocument: "after" },
   );
 
   if (!token) throw new HttpError(404, "No patients are waiting");

@@ -27,19 +27,26 @@ export default function DoctorDashboard() {
   const { snapshot, error: queueError } = useQueue(doctorId);
 
   const status = snapshot?.doctor.queueStatus;
+  const clinicInactive = snapshot?.doctor.clinicActive === false;
   const current = snapshot?.current || null;
   const waiting = snapshot?.waiting || [];
   const nextUp = waiting[0];
 
   const ready = connected && Boolean(snapshot);
   const canCall =
-    ready && !busy && status === "open" && !current && waiting.length > 0;
+    ready &&
+    !busy &&
+    !clinicInactive &&
+    status === "open" &&
+    !current &&
+    waiting.length > 0;
 
   // The button explains itself, so staff never have to guess why it is greyed out
   let callLabel = nextUp
     ? `Call next: token ${nextUp.number} (${nextUp.patientName})`
     : "";
   if (busy) callLabel = "Working...";
+  else if (clinicInactive) callLabel = "This clinic is deactivated";
   else if (status !== "open") callLabel = "Open the queue to call patients";
   else if (current) callLabel = "Finish the current patient first";
   else if (!nextUp) callLabel = "Nobody is waiting";
@@ -79,6 +86,13 @@ export default function DoctorDashboard() {
         {doctors === null && <p>Loading...</p>}
         {doctorId && !snapshot && !queueError && <p>Loading the queue...</p>}
 
+        {snapshot && clinicInactive && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            This clinic is currently deactivated by the admin. Opening or
+            pausing the queue is disabled until it is reactivated.
+          </div>
+        )}
+
         {snapshot && (
           <>
             <div className={`${cardClass} flex flex-wrap items-center gap-3`}>
@@ -88,7 +102,12 @@ export default function DoctorDashboard() {
                   <button
                     key={value}
                     onClick={() => changeStatus(value)}
-                    disabled={busy || !connected || status === value}
+                    disabled={
+                      busy ||
+                      !connected ||
+                      status === value ||
+                      (clinicInactive && value !== "closed")
+                    }
                     className={`px-3 py-2 rounded border text-sm disabled:opacity-60 ${
                       status === value ? "bg-brand-600 text-white" : "bg-white"
                     }`}

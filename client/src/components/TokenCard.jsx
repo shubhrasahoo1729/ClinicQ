@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useQueue } from "../hooks/useQueue";
 import { isFinal } from "../utils/tokenStatus";
 import { formatWait } from "../utils/waitTime";
@@ -46,7 +47,12 @@ const TONE = {
   in_consultation: "active",
 };
 
-export default function TokenCard({ token, onCancel, onDismiss }) {
+export default function TokenCard({
+  token,
+  onCancel,
+  onDismiss,
+  onQueueChange,
+}) {
   const ended = isFinal(token.status);
   const { snapshot } = useQueue(ended ? null : token.doctor.id);
 
@@ -54,7 +60,9 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
   const nowServing = snapshot
     ? (snapshot.current?.number ?? null)
     : token.nowServing;
-  const mine = snapshot?.waiting.find((t) => t.isMine);
+  const mine = snapshot?.waiting.find(
+    (t) => t.isMine || t.number === token.number,
+  );
   const patientsAhead = snapshot
     ? mine
       ? mine.patientsAhead
@@ -66,21 +74,48 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
       : null
     : token.estimatedWaitMinutes;
   const samples = snapshot ? snapshot.estimateSamples : token.estimateSamples;
-  const paused = snapshot?.doctor.queueStatus === "paused";
+  const queueStatus = snapshot
+    ? snapshot.doctor.queueStatus
+    : token.doctor.queueStatus;
+  const clinicInactive = snapshot
+    ? snapshot.doctor.clinicActive === false
+    : token.doctor.clinicActive === false;
+  const paused = queueStatus === "paused";
+  const closed = queueStatus === "closed";
+
+  const stateKey = ended ? null : `${clinicInactive}:${queueStatus ?? ""}`;
+  const prevStateKeyRef = useRef(stateKey);
+
+  useEffect(() => {
+    if (
+      prevStateKeyRef.current !== null &&
+      stateKey !== null &&
+      prevStateKeyRef.current !== stateKey
+    ) {
+      onQueueChange?.();
+    }
+    prevStateKeyRef.current = stateKey;
+  }, [stateKey, onQueueChange]);
 
   let copy =
     SYSTEM_COPY[`${token.status}:${token.endReason}`] || COPY[token.status];
   if (token.status === "waiting") {
-    copy =
-      patientsAhead === 0
-        ? {
-            title: "You are next",
-            text: "Please stay close to the doctor's room.",
-          }
-        : {
-            title: `${patientsAhead} ${patientsAhead === 1 ? "person" : "people"} ahead`,
-            text: "",
-          };
+    if (clinicInactive) {
+      copy = { title: "Clinic deactivated", text: "" };
+    } else if (closed) {
+      copy = { title: "Queue closed", text: "" };
+    } else {
+      copy =
+        patientsAhead === 0
+          ? {
+              title: "You are next",
+              text: "Please stay close to the doctor's room.",
+            }
+          : {
+              title: `${patientsAhead} ${patientsAhead === 1 ? "person" : "people"} ahead`,
+              text: "",
+            };
+    }
   }
 
   const footer = (
@@ -93,19 +128,43 @@ export default function TokenCard({ token, onCancel, onDismiss }) {
       </p>
       {copy.text && <p className="mt-1 text-gray-700">{copy.text}</p>}
 
-      {token.status === "waiting" && estimate != null && (
-        <div className="mt-3 rounded-xl border border-ticket-edge bg-white/70 px-3 py-2">
-          <p className="text-xs text-gray-600">Estimated wait</p>
-          <p className="text-lg font-semibold">{formatWait(estimate)}</p>
-          {samples < 3 && (
-            <p className="mt-0.5 text-xs text-gray-600">
-              Gets more accurate as the day goes on.
-            </p>
-          )}
+      {token.status === "waiting" &&
+        estimate != null &&
+        !clinicInactive &&
+        !closed && (
+          <div className="mt-3 rounded-xl border border-ticket-edge bg-white/70 px-3 py-2">
+            <p className="text-xs text-gray-600">Estimated wait</p>
+            <p className="text-lg font-semibold">{formatWait(estimate)}</p>
+            {samples < 3 && (
+              <p className="mt-0.5 text-xs text-gray-600">
+                Gets more accurate as the day goes on.
+              </p>
+            )}
+          </div>
+        )}
+
+      {clinicInactive && !ended && (
+        <div
+          role="alert"
+          className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
+          This clinic is currently deactivated by the admin. The queue is closed
+          and new tokens cannot be issued until it is reactivated. Your existing
+          token stays on record.
         </div>
       )}
 
-      {paused && !ended && (
+      {!clinicInactive && closed && !ended && (
+        <div
+          role="alert"
+          className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
+          The doctor has closed the queue right now. Your existing token stays
+          on record.
+        </div>
+      )}
+
+      {!clinicInactive && paused && !ended && (
         <p className="mt-2 text-sm text-amber-800">
           The doctor has paused the queue, so your wait may be longer.
         </p>

@@ -85,6 +85,13 @@ export async function setQueueStatus(req, res) {
       .json({ message: "You can only change your own queue" });
   }
 
+  if (req.body.status !== "closed") {
+    const clinic = await Clinic.findById(doctor.clinic);
+    if (!clinic || !clinic.isActive) {
+      return res.status(409).json({ message: "This clinic is not active" });
+    }
+  }
+
   doctor.queueStatus = req.body.status;
   await doctor.save();
   broadcastQueue(doctor._id); // NEW: watchers see "paused" or "open" instantly

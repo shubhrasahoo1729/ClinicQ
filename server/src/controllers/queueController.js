@@ -96,7 +96,7 @@ export async function myTokens(req, res) {
     active: true,
   }).populate({
     path: "doctor",
-    select: "user specialization avgConsultMinutes queueStatus",
+    select: "user clinic specialization avgConsultMinutes queueStatus",
     populate: { path: "user", select: "name" },
   });
 
@@ -117,6 +117,10 @@ export async function myTokens(req, res) {
           id: t.doctor._id,
           name: t.doctor.user?.name,
           specialization: t.doctor.specialization,
+          queueStatus: t.doctor.queueStatus,
+          ...(data.clinicActive !== undefined && {
+            clinicActive: data.clinicActive,
+          }),
         },
         patientsAhead,
         nowServing: data.current ? data.current.number : null,
