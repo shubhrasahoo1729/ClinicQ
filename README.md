@@ -28,7 +28,7 @@ patient a digital token and gives the clinic one place to run the queue.
 - [x] Background jobs: live estimate refresh, no-show sweeper, end-of-day closer
 - [ ] Email notifications
 - [ ] Analytics dashboard
-- [ ] Deployment
+- [x] Deployment
 
 ## Design decisions
 
